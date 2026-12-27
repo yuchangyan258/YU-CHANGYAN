@@ -229,6 +229,19 @@
   </style>
 </head>
 <body>
+  <form name="daily-answers" method="POST" data-netlify="true" netlify-honeypot="bot-field" hidden>
+    <input type="hidden" name="form-name" value="daily-answers">
+    <input type="hidden" name="bot-field">
+    <input type="text" name="participant_alias">
+    <input type="text" name="participant_code">
+    <input type="text" name="day">
+    <input type="text" name="day_title">
+    <input type="text" name="day_date">
+    <textarea name="recall_answers"></textarea>
+    <textarea name="output_answer"></textarea>
+    <input type="text" name="submitted_at">
+    <input type="text" name="webpage">
+  </form>
   <div class="app">
     <header class="topbar">
       <div class="brand">
@@ -795,7 +808,7 @@
 
     const resourceKeys = ["cdc", "psu", "strobe", "ggplot", "quarto", "paper", "causal", "rms"];
     const storageKey = "researchLearningPlatformV1";
-    const responseEndpoint = "FORMSPREE_ENDPOINT_PLACEHOLDER";
+    const responseMode = "netlify";
     const defaultState = { selectedDay: 1, learnerId: "", learnerAlias: "", phaseDone: {}, notes: {}, responses: {}, submissions: {}, scores: {} };
     let state = loadState();
     let selectedPhase = 0;
@@ -973,10 +986,6 @@
     async function submitCurrentAnswers() {
       const d=currentDay();
       const record=responseRecord(d.id);
-      if(responseEndpoint.includes("PLACEHOLDER")){
-        document.getElementById("submitStatus").textContent="收集端尚未配置，当前仅保存为本地草稿。";
-        return;
-      }
       if(!record.recall.some(Boolean) && !record.output.trim()){
         document.getElementById("submitStatus").textContent="请至少回答一个问题后再提交。";
         return;
@@ -996,11 +1005,27 @@
         webpage: location.href
       };
       try{
-        const response=await fetch(responseEndpoint,{
-          method:"POST",
-          headers:{"Content-Type":"application/json","Accept":"application/json"},
-          body:JSON.stringify(payload)
-        });
+        let response;
+        if(responseMode==="netlify"){
+          const form=document.querySelector('form[name="daily-answers"]');
+          Object.entries(payload).forEach(([key,value])=>{
+            let field=form.querySelector(`[name="${key}"]`);
+            if(!field){
+              field=document.createElement("input");
+              field.type="hidden";
+              field.name=key;
+              form.appendChild(field);
+            }
+            field.value=value;
+          });
+          response=await fetch("/",{
+            method:"POST",
+            headers:{"Content-Type":"application/x-www-form-urlencoded"},
+            body:new URLSearchParams(new FormData(form)).toString()
+          });
+        }else{
+          throw new Error("未配置作答收集端");
+        }
         if(!response.ok) throw new Error(`HTTP ${response.status}`);
         state.submissions[d.id]={submittedAt:payload.submitted_at};
         saveState();
