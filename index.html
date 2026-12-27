@@ -182,6 +182,40 @@
     .resource:hover { outline: 2px solid var(--accent); }
     .resource strong { display: block; color: var(--accent); }
     .resource small { color: var(--muted); }
+    .library-tools {
+      display: grid; grid-template-columns: minmax(220px, 420px) 1fr; gap: 14px;
+      align-items: end; margin-bottom: 16px;
+    }
+    .library-search { display: grid; gap: 6px; color: var(--muted); font-size: 13px; }
+    .library-search input {
+      width: 100%; border: 1px solid var(--line); border-radius: 12px;
+      background: var(--bg); color: var(--ink); padding: 10px 12px;
+    }
+    .resource-filters { display: flex; gap: 7px; flex-wrap: wrap; }
+    .filter-chip {
+      border: 1px solid var(--line); background: var(--surface); color: var(--muted);
+      padding: 7px 10px; border-radius: 999px; cursor: pointer; font-size: 13px;
+    }
+    .filter-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .filter-chip.active { background: var(--accent); border-color: var(--accent); color: white; }
+    .resource-summary { color: var(--muted); font-size: 13px; margin: 0 0 14px; }
+    .library-group { padding-top: 18px; margin-top: 18px; border-top: 1px solid var(--line); }
+    .library-group:first-child { padding-top: 0; margin-top: 0; border-top: 0; }
+    .library-group-head h4 { margin: 0 0 3px; font-size: 17px; }
+    .library-group-head p { margin: 0 0 11px; color: var(--muted); font-size: 13px; }
+    .resource-card {
+      display: flex; min-height: 142px; flex-direction: column; gap: 8px;
+      padding: 15px; background: var(--surface-2); border-radius: 15px;
+      text-decoration: none; color: var(--ink); transition: transform .15s, outline .15s;
+    }
+    .resource-card:hover { transform: translateY(-2px); outline: 2px solid var(--accent); }
+    .resource-card strong { color: var(--accent); line-height: 1.35; }
+    .resource-card small { color: var(--muted); line-height: 1.5; }
+    .resource-card .resource-kind {
+      align-self: flex-start; padding: 3px 8px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 700;
+    }
+    .empty-library { padding: 26px; text-align: center; color: var(--muted); }
     .score-table { width: 100%; border-collapse: collapse; }
     .score-table th, .score-table td { padding: 11px 8px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
     .score-table th { color: var(--muted); font-size: 13px; }
@@ -222,6 +256,8 @@
       .learner-bar { grid-template-columns: 1fr; }
       .dashboard-stats { grid-template-columns: repeat(2, 1fr); }
       .week-grid, .resource-list { grid-template-columns: 1fr; }
+      .library-tools { grid-template-columns: 1fr; }
+      .resource-card { min-height: 0; }
       .panel { padding: 17px; }
       .phase { grid-template-columns: 34px 1fr; }
       .phase .minutes { grid-column: 2; }
@@ -395,8 +431,15 @@
             </div>
           </div>
           <section class="panel">
-            <h3>核心资料</h3>
-            <div class="resource-list" id="resourceList"></div>
+            <h3>学习资料中心</h3>
+            <div class="library-tools">
+              <label class="library-search">搜索标题、方法或用途
+                <input id="resourceSearch" type="search" placeholder="例如：混杂、缺失数据、Logistic、英语、Quarto">
+              </label>
+              <div class="resource-filters" id="resourceFilters" aria-label="资料分类"></div>
+            </div>
+            <p class="resource-summary" id="resourceSummary"></p>
+            <div id="resourceGroups"></div>
           </section>
           <div class="grid-2" style="margin-top:18px">
             <section class="panel">
@@ -409,11 +452,14 @@
             </section>
           </div>
           <section class="panel" style="margin-top:18px">
-            <h3>长期三本英文书</h3>
+            <h3>长期参考书与系统学习路径</h3>
             <div class="resource-list">
               <div class="resource"><strong>Epidemiology: Beyond the Basics</strong><small>Szklo &amp; Nieto · 混杂、偏倚、交互作用与研究解释</small></div>
               <div class="resource"><strong>Regression Modeling Strategies</strong><small>Frank Harrell · 回归建模、非线性与模型验证；按专题查阅</small></div>
               <div class="resource"><strong>Causal Inference: What If</strong><small>Hernán &amp; Robins · DAG、混杂、选择偏倚与因果推断</small></div>
+              <div class="resource"><strong>The Epidemiologist R Handbook</strong><small>用真实流病数据学习R、表格和图形；适合逐章对照实践</small></div>
+              <div class="resource"><strong>Flexible Imputation of Missing Data</strong><small>缺失机制、多重插补与R实现；遇到mice问题再精读</small></div>
+              <div class="resource"><strong>R for Data Science（第2版）</strong><small>数据整理、变换、可视化与沟通；不必从入门章节平均用力</small></div>
               <div class="resource"><strong>STROBE</strong><small>报告规范而不是研究质量评分；重点精读第12项统计分析</small></div>
             </div>
           </section>
@@ -453,7 +499,7 @@
 
   <script>
     const resources = {
-      cdc: { name: "CDC · Supercourse / Epidemiology", url: "https://www.cdc.gov/", note: "英文流行病学与公共卫生学习入口" },
+      cdc: { name: "CDC · Principles of Epidemiology", url: "https://www.cdc.gov/training-publichealth101/php/courses/epidemiology/index.html", note: "英文流行病学与公共卫生学习入口" },
       psu: { name: "Penn State STAT 504 · Categorical Data", url: "https://online.stat.psu.edu/stat504/", note: "Logistic、Poisson、交互等模型" },
       strobe: { name: "STROBE Checklists", url: "https://www.strobe-statement.org/checklists/", note: "横断面、队列、病例对照报告清单" },
       ggplot: { name: "ggplot2: Elegant Graphics for Data Analysis", url: "https://ggplot2-book.org/", note: "数据映射、图层、标度与图形系统" },
@@ -462,6 +508,100 @@
       causal: { name: "Causal Inference: What If", url: "https://miguelhernan.org/whatifbook", note: "免费英文因果推断教材" },
       rms: { name: "Regression Modeling Strategies", url: "https://hbiostat.org/rmsc/", note: "非线性、模型验证与回归策略资料" }
     };
+
+    const resourceGroups = [
+      {
+        id: "core", label: "课程核心", description: "围绕本月四周课程直接配套的资料，优先使用这些入口。",
+        items: [
+          { title: "CDC · Principles of Epidemiology", url: "https://www.cdc.gov/training-publichealth101/php/courses/epidemiology/index.html", kind: "英文教材", note: "复习关联指标、偏倚、研究设计和结果解释。" },
+          { title: "Penn State STAT 504", url: "https://online.stat.psu.edu/stat504/", kind: "统计课程", note: "分类数据、Logistic、Poisson、交互作用与模型比较。" },
+          { title: "STROBE Checklists", url: "https://www.strobe-statement.org/checklists/", kind: "报告规范", note: "横断面、队列和病例对照研究22项报告清单。" },
+          { title: "ggplot2: Elegant Graphics for Data Analysis", url: "https://ggplot2-book.org/", kind: "科研绘图", note: "图形语法、映射、图层、标度、分面与主题。" },
+          { title: "Quarto Documentation", url: "https://quarto.org/docs/", kind: "可复现报告", note: "把文字、R代码、表格和图形整合成可重跑报告。" },
+          { title: "职业噪声与听力损失目标论文", url: "https://pubmed.ncbi.nlm.nih.gov/?term=Associations+Between+Occupational+Noise+Exposure%2C+Aging%2C+and+Gender+and+Hearing+Loss", kind: "案例论文", note: "围绕噪声、性别、Logistic、RCS和交互作用的综合案例。" },
+          { title: "Causal Inference: What If", url: "https://miguelhernan.org/whatifbook", kind: "英文教材", note: "DAG、混杂、选择偏倚、反事实和观察性研究。" },
+          { title: "Regression Modeling Strategies", url: "https://hbiostat.org/rmsc/", kind: "专题资料", note: "非线性、交互、模型验证与回归建模策略。" }
+        ]
+      },
+      {
+        id: "stats", label: "统计与因果", description: "用于选择模型、判断假设、处理缺失和解释结果。",
+        items: [
+          { title: "Penn State STAT 501 · Regression Methods", url: "https://online.stat.psu.edu/stat501/", kind: "回归课程", note: "线性回归、模型诊断、交互和非线性关系。" },
+          { title: "Penn State STAT 505 · Applied Multivariate", url: "https://online.stat.psu.edu/stat505/", kind: "多元统计", note: "相关结构、主成分、聚类和多元数据分析。" },
+          { title: "An Introduction to Statistical Learning", url: "https://www.statlearning.com/", kind: "机器学习", note: "正则化、树模型、集成学习与模型评价；按专题查阅。" },
+          { title: "DAGitty", url: "https://www.dagitty.net/", kind: "因果工具", note: "画DAG、识别混杂和选择偏倚，辅助提出调整策略。" },
+          { title: "Flexible Imputation of Missing Data", url: "https://stefvanbuuren.name/fimd/", kind: "缺失数据", note: "缺失机制、多重插补、mice和插补后的推断。" },
+          { title: "The Prevention and Treatment of Missing Data", url: "https://nap.nationalacademies.org/catalog/18711/the-prevention-and-treatment-of-missing-data", kind: "权威报告", note: "缺失数据来源、设计预防、似然与插补策略。" },
+          { title: "PROBAST", url: "https://www.probast.org/", kind: "偏倚工具", note: "诊断或预后预测模型的偏倚风险和适用性评估。" },
+          { title: "ASA Statement on p-values", url: "https://www.tandfonline.com/doi/full/10.1080/00031305.2016.1154108", kind: "统计解释", note: "P值的含义、常见误用与透明报告原则。" }
+        ]
+      },
+      {
+        id: "r", label: "R与可复现", description: "基于已有R基础，按项目需要查阅数据、建模、表格和报告工具。",
+        items: [
+          { title: "R for Data Science（第2版）", url: "https://r4ds.hadley.nz/", kind: "R教材", note: "数据导入、整理、变换、可视化与沟通。" },
+          { title: "The Epidemiologist R Handbook", url: "https://www.epirhandbook.com/en/", kind: "流病R手册", note: "用流行病学问题学习R、描述性表格、统计图和报告。" },
+          { title: "tidymodels · Learn", url: "https://www.tidymodels.org/learn/", kind: "预测建模", note: "预处理、训练测试划分、模型拟合、调参与评价。" },
+          { title: "Quarto Manuscripts", url: "https://quarto.org/docs/manuscripts/", kind: "论文工作流", note: "把分析代码、图表、参考文献和论文正文组织在一起。" },
+          { title: "The targets R Package User Manual", url: "https://books.ropensci.org/targets/", kind: "流程管理", note: "定义任务依赖，只重新运行发生变化的数据和分析步骤。" },
+          { title: "renv Documentation", url: "https://rstudio.github.io/renv/", kind: "环境复现", note: "记录项目R包版本，降低换电脑或更新软件后的复现问题。" },
+          { title: "gt Documentation", url: "https://gt.rstudio.com/", kind: "科研表格", note: "生成可重复、可格式化、可交付的统计表格。" },
+          { title: "ggplot2 Extensions Gallery", url: "https://exts.ggplot2.tidyverse.org/gallery/", kind: "绘图扩展", note: "寻找拼图、标注、相关矩阵和期刊风格扩展包。" }
+        ]
+      },
+      {
+        id: "report", label: "研究与报告规范", description: "从计划、伦理、研究设计到论文、综述和预测模型的透明报告。",
+        items: [
+          { title: "STROBE", url: "https://www.strobe-statement.org/checklists/", kind: "观察性研究", note: "横断面、队列、病例对照研究报告清单。" },
+          { title: "PRISMA 2020", url: "https://www.prisma-statement.org/", kind: "系统综述", note: "系统综述检索、筛选、偏倚评估、结果和透明报告。" },
+          { title: "EQUATOR Network", url: "https://www.equator-network.org/", kind: "规范总入口", note: "按研究类型查找STROBE、CONSORT、PRISMA等报告规范。" },
+          { title: "ICMJE Recommendations", url: "https://www.icmje.org/recommendations/", kind: "论文规范", note: "作者贡献、利益冲突、数据共享和医学期刊报告建议。" },
+          { title: "CONSORT 2025", url: "https://www.consort-statement.org/", kind: "随机试验", note: "随机对照试验的报告结构与检查清单。" },
+          { title: "SPIRIT", url: "https://www.spirit-statement.org/", kind: "研究方案", note: "临床试验方案应报告的内容，可借鉴方案清单思路。" },
+          { title: "TRIPOD", url: "https://www.tripod-statement.org/", kind: "预测模型", note: "多变量预测模型的开发、验证、更新与报告。" },
+          { title: "Declaration of Helsinki", url: "https://www.wma.net/policies-post/wma-declaration-of-helsinki/", kind: "研究伦理", note: "涉及人的健康研究伦理原则，用于识别伦理审查要点。" },
+          { title: "SAMPL Guidelines", url: "https://www.equator-network.org/reporting-guidelines/sampl/", kind: "统计报告", note: "报告研究分析应有足够细节，使他人能够复核方法。" }
+        ]
+      },
+      {
+        id: "domain", label: "职业健康与数据", description: "职业卫生、女性健康、系统综述和可合法使用的公开数据入口。",
+        items: [
+          { title: "WHO · Occupational Health", url: "https://www.who.int/health-topics/occupational-health", kind: "国际机构", note: "职业健康概念、政策框架、危害因素和重点工作议题。" },
+          { title: "NIOSH", url: "https://www.cdc.gov/niosh/", kind: "职业健康", note: "职业危害、监测、预防、噪声、呼吸和劳动健康资源。" },
+          { title: "ILO · Occupational Safety and Health", url: "https://www.ilo.org/topics/occupational-safety-and-health", kind: "国际劳工", note: "国际劳工组织的职业安全健康标准和跨机构资料。" },
+          { title: "PubMed", url: "https://pubmed.ncbi.nlm.nih.gov/", kind: "文献数据库", note: "查找原始研究、系统综述和研究背景；关键结论回到原文。" },
+          { title: "Cochrane Handbook", url: "https://training.cochrane.org/handbook", kind: "综述方法", note: "系统综述问题、检索、偏倚评估、Meta分析和解释。" },
+          { title: "CDC NHANES", url: "https://wwwn.cdc.gov/nchs/nhanes/", kind: "公开数据", note: "美国健康与营养检查调查；先核对变量、年份、权重和研究设计。" },
+          { title: "DHS Program", url: "https://dhsprogram.com/", kind: "人口健康数据", note: "多国人口、生殖和妇女健康调查；适合方法与比较研究训练。" },
+          { title: "IPUMS DHS", url: "https://www.idhsdata.org/idhs/", kind: "协调数据", note: "跨国家和年份的DHS变量协调数据；使用前核实申请与许可。" },
+          { title: "UNICEF MICS", url: "https://mics.unicef.org/", kind: "儿童妇女数据", note: "儿童、青少年和妇女调查工具、数据集与报告。" },
+          { title: "WHO Global Health Observatory", url: "https://www.who.int/data/gho", kind: "全球指标", note: "全球健康指标、定义、元数据和跨境比较资料。" },
+          { title: "Zotero Documentation", url: "https://www.zotero.org/support/", kind: "文献管理", note: "建立项目文献库、分组、批注引文和保留检索记录。" }
+        ]
+      },
+      {
+        id: "english", label: "英文科研表达", description: "直接用于阅读、摘要、论文写作、口头表达和图表规范。",
+        items: [
+          { title: "The Manchester Academic Phrasebank", url: "https://www.phrasebank.manchester.ac.uk/", kind: "学术表达", note: "按论文功能检索引言、方法、结果、讨论和 cautious language。" },
+          { title: "Purdue OWL", url: "https://owl.purdue.edu/owl/purdue_owl.html", kind: "写作资源", note: "学术写作结构、引文、段落与语法问题的快速核对。" },
+          { title: "Ten Simple Rules for Better Figures", url: "https://journals.plos.org/ploscompbiol/article?id=10.1371/journal.pcbi.1003833", kind: "科研作图", note: "用清晰、诚实和可读的方式展示数据，避免图表装饰化。" },
+          { title: "BMJ Author Hub · Writing and Formatting", url: "https://authors.bmj.com/writing-and-formatting/", kind: "期刊写作", note: "医学期刊摘要、文章结构、语言、表格和投稿格式参考。" }
+        ]
+      },
+      {
+        id: "ai", label: "AI与政策入口", description: "把AI用于科研时关注可追溯性、隐私、报告和政策更新。",
+        items: [
+          { title: "TRIPOD+AI", url: "https://www.bmj.com/content/385/bmj-2023-078378", kind: "AI报告规范", note: "AI参与的预测模型开发、验证、报告与临床评价要点。" },
+          { title: "NIST AI Risk Management Framework", url: "https://www.nist.gov/itl/ai-risk-management-framework", kind: "AI治理", note: "识别、测量和管理AI系统的有效性、可靠性与风险。" },
+          { title: "Nature Portfolio · AI Editorial Policies", url: "https://www.nature.com/nature-portfolio/editorial-policies/ai", kind: "AI使用规范", note: "了解AI辅助写作、图像、数据、作者责任和披露边界。" },
+          { title: "中国疾病预防控制中心", url: "https://www.chinacdc.cn/", kind: "博士政策", note: "招生、申请考核、英语要求和培养安排以当年正式通知为准。" },
+          { title: "国家自然科学基金委员会", url: "https://www.nsfc.gov.cn/", kind: "基金政策", note: "项目指南、年龄、资格、依托单位、限项和年度申报窗口。" },
+          { title: "全国哲学社会科学工作办公室", url: "https://www.nopss.gov.cn/", kind: "基金政策", note: "国家社科基金年度指南、学科分类、资格和申报规则。" }
+        ]
+      }
+    ];
+
+    let activeResourceCategory = "all";
 
     const days = [
       {
@@ -1110,16 +1250,48 @@
       document.querySelectorAll("[data-plan-day]").forEach(el=>el.addEventListener("click",()=>selectDay(Number(el.dataset.planDay))));
     }
     function renderLibrary() {
-      document.getElementById("resourceList").innerHTML = resourceKeys.map(k=>{
-        const r=resources[k];
-        return `<a class="resource" href="${r.url}" target="_blank" rel="noreferrer"><strong>${escapeHtml(r.name)}</strong><small>${escapeHtml(r.note)}</small></a>`;
-      }).join("");
+      const total=resourceGroups.reduce((sum,g)=>sum+g.items.length,0);
+      const filters=[{id:"all",label:"全部",count:total},...resourceGroups.map(g=>({id:g.id,label:g.label,count:g.items.length}))];
+      document.getElementById("resourceFilters").innerHTML=filters.map(f=>`
+        <button class="filter-chip ${f.id===activeResourceCategory?"active":""}" data-resource-filter="${f.id}">${escapeHtml(f.label)} ${f.count}</button>`).join("");
+      document.querySelectorAll("[data-resource-filter]").forEach(btn=>btn.addEventListener("click",()=>{
+        activeResourceCategory=btn.dataset.resourceFilter;
+        document.querySelectorAll("[data-resource-filter]").forEach(x=>x.classList.toggle("active",x===btn));
+        renderResourceCards();
+      }));
+      document.getElementById("resourceSearch").oninput=renderResourceCards;
       document.getElementById("modelQuestions").innerHTML=[
         "这个模型解决什么研究问题？","适合什么研究设计？","对因变量和自变量有什么要求？","基本原理和假设是什么？","如何判断假设是否满足？","如何解释模型参数和结果？","有哪些常见错误和局限性？","如何用R实现并验证AI生成的代码？"
       ].map(x=>`<li>${x}</li>`).join("");
       document.getElementById("chartTypes").innerHTML=[
         ["森林图","OR、RR、HR及95%CI"],["剂量反应曲线","RCS、GAM、非线性关系"],["箱线图","暴露水平与指标分布"],["交互作用图","性别差异、分层效应"],["ROC曲线","预测模型区分度"],["生存曲线","随访研究与生存分析"]
       ].map(x=>`<div class="question-card"><strong>${x[0]}</strong><span>${x[1]}</span></div>`).join("");
+      renderResourceCards();
+    }
+    function renderResourceCards() {
+      const query=(document.getElementById("resourceSearch").value || "").trim().toLowerCase();
+      const groups=resourceGroups
+        .filter(g=>activeResourceCategory==="all" || g.id===activeResourceCategory)
+        .map(g=>({
+          ...g,
+          items:g.items.filter(item=>!query || `${item.title} ${item.kind} ${item.note}`.toLowerCase().includes(query))
+        }))
+        .filter(g=>g.items.length>0);
+      const matched=groups.reduce((sum,g)=>sum+g.items.length,0);
+      const total=resourceGroups.reduce((sum,g)=>sum+g.items.length,0);
+      document.getElementById("resourceSummary").textContent=query
+        ? `关键词“${document.getElementById("resourceSearch").value.trim()}”找到 ${matched} 个资源（资料库共 ${total} 个）`
+        : `共 ${matched} 个资源；可按分类筛选，也可直接搜索方法或用途`;
+      document.getElementById("resourceGroups").innerHTML=groups.length ? groups.map(g=>`
+        <section class="library-group">
+          <div class="library-group-head"><h4>${escapeHtml(g.label)} · ${g.items.length}</h4><p>${escapeHtml(g.description)}</p></div>
+          <div class="resource-list">${g.items.map(item=>`
+            <a class="resource-card" href="${item.url}" target="_blank" rel="noreferrer">
+              <span class="resource-kind">${escapeHtml(item.kind)}</span>
+              <strong>${escapeHtml(item.title)}</strong>
+              <small>${escapeHtml(item.note)}</small>
+            </a>`).join("")}</div>
+        </section>`).join("") : `<div class="empty-library">没有匹配的资料。请换一个中文或英文关键词，例如“混杂”“缺失数据”“R”“基金”。</div>`;
     }
     function renderScores() {
       const tbody=document.getElementById("scoreRows");
@@ -1191,7 +1363,16 @@
       document.getElementById("exportBtn").addEventListener("click",exportProgress);
       document.getElementById("resetBtn").addEventListener("click",()=>{
         if(confirm("确定清空所有打卡、笔记和评分吗？此操作无法撤销。")){
-          state=structuredClone(defaultState);saveState();localStorage.removeItem(storageKey);selectedPhase=0;setTimerForPhase();renderToday();renderScores();toast("学习记录已重置");
+          state=structuredClone(defaultState);
+          state.selectedDay=datesToDayIndex() || 1;
+          state.learnerId=`AH-${(crypto.randomUUID ? crypto.randomUUID() : String(Date.now())).replaceAll("-","").slice(0,8).toUpperCase()}`;
+          state.learnerAlias=`匿名学习者-${state.learnerId.slice(-4)}`;
+          selectedPhase=0;
+          saveState();
+          setTimerForPhase();
+          renderToday();
+          renderScores();
+          toast("学习记录已重置");
         }
       });
     }
